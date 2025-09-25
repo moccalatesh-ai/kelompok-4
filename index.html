@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Pengaduan Siswa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary {
+            background-color: #4f46e5;
+            color: #ffffff;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #4b5563;
+            transition: background-color 0.3s;
+        }
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+        .status-badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+        }
+        .status-diterima { background-color: #fde68a; color: #92400e; }
+        .status-diproses { background-color: #bfdbfe; color: #1e40af; }
+        .status-selesai { background-color: #d1fae5; color: #065f46; }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="container mx-auto p-6 bg-white rounded-lg shadow-xl md:p-10">
+        <h1 class="text-3xl md:text-4xl font-bold text-center text-gray-800 mb-2">Aplikasi Pengaduan Siswa</h1>
+        <p class="text-center text-gray-500 mb-8">Salurkan aspirasi dan keluhan Anda dengan aman.</p>
+
+        <!-- Main View -->
+        <div id="main-view">
+            <div class="card p-6 mb-6">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4">Buat Laporan Baru</h2>
+                <form id="report-form" class="space-y-4">
+                    <div>
+                        <label for="category" class="block text-sm font-medium text-gray-700">Kategori Masalah</label>
+                        <select id="category" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required>
+                            <option value="">Pilih Kategori</option>
+                            <option value="Perundungan (Bullying)">Perundungan (Bullying)</option>
+                            <option value="Fasilitas Sekolah">Fasilitas Sekolah</option>
+                            <option value="Kualitas Pengajaran">Kualitas Pengajaran</option>
+                            <option value="Kebersihan">Kebersihan</option>
+                            <option value="Lain-lain">Lain-lain</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="title" class="block text-sm font-medium text-gray-700">Judul Laporan</label>
+                        <input type="text" id="title" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="Contoh: Toilet Rusak" required>
+                    </div>
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-gray-700">Deskripsi Detail</label>
+                        <textarea id="description" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="Jelaskan masalahnya secara rinci..." required></textarea>
+                    </div>
+                    <div class="flex items-center">
+                        <input type="checkbox" id="anonymous" class="rounded text-indigo-600 border-gray-300 focus:ring-indigo-500">
+                        <label for="anonymous" class="ml-2 block text-sm text-gray-900">Laporkan secara anonim</label>
+                    </div>
+                    <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        Kirim Laporan
+                    </button>
+                </form>
+            </div>
+
+            <div class="card p-6">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4">Laporan Saya</h2>
+                <div id="reports-list" class="space-y-4">
+                    <!-- Reports will be dynamically injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal for Status Details -->
+        <div id="status-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full">
+            <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg card">
+                <div class="flex justify-between items-center pb-3">
+                    <h3 class="text-2xl font-semibold text-gray-800">Detail Laporan</h3>
+                    <button id="close-modal" class="text-gray-500 hover:text-gray-700">&times;</button>
+                </div>
+                <div id="modal-content" class="text-gray-700">
+                    <!-- Modal content will be dynamically injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Alert Modal -->
+        <div id="alert-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full">
+            <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/3 shadow-lg card text-center">
+                <h3 id="alert-title" class="text-lg font-bold mb-2"></h3>
+                <p id="alert-message" class="text-gray-700 mb-4"></p>
+                <button id="alert-close" class="btn-primary py-2 px-4 rounded-md">OK</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, setDoc, getDocs, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables for Firebase configuration, MUST be used.
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // UI Elements
+        const form = document.getElementById('report-form');
+        const reportsList = document.getElementById('reports-list');
+        const statusModal = document.getElementById('status-modal');
+        const closeModalBtn = document.getElementById('close-modal');
+        const modalContent = document.getElementById('modal-content');
+        const alertModal = document.getElementById('alert-modal');
+        const alertTitle = document.getElementById('alert-title');
+        const alertMessage = document.getElementById('alert-message');
+        const alertCloseBtn = document.getElementById('alert-close');
+
+        // Show custom alert modal
+        function showAlert(title, message) {
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+            alertModal.classList.remove('hidden');
+        }
+
+        // Hide custom alert modal
+        alertCloseBtn.onclick = () => {
+            alertModal.classList.add('hidden');
+        };
+        alertModal.onclick = (e) => {
+            if (e.target === alertModal) {
+                alertModal.classList.add('hidden');
+            }
+        };
+
+        async function initializeApp() {
+            try {
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                const userId = auth.currentUser.uid;
+                console.log("User authenticated with ID:", userId);
+
+                // Form submission handler
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+
+                    const category = document.getElementById('category').value;
+                    const title = document.getElementById('title').value;
+                    const description = document.getElementById('description').value;
+                    const isAnonymous = document.getElementById('anonymous').checked;
+                    const timestamp = serverTimestamp();
+                    const reportId = Math.random().toString(36).substring(2, 10).toUpperCase();
+
+                    const reportRef = collection(db, `artifacts/${appId}/public/data/reports`);
+
+                    try {
+                        await addDoc(reportRef, {
+                            reportId: reportId,
+                            category,
+                            title,
+                            description,
+                            isAnonymous,
+                            createdAt: timestamp,
+                            status: 'Diterima',
+                            feedback: ''
+                        });
+
+                        form.reset();
+                        showAlert("Berhasil", `Laporan Anda berhasil dikirim dengan kode: ${reportId}.`);
+                    } catch (error) {
+                        console.error("Error adding document:", error);
+                        showAlert("Error", "Gagal mengirim laporan. Silakan coba lagi.");
+                    }
+                });
+
+                // Function to render a single report card
+                function renderReport(report) {
+                    const reportCard = document.createElement('div');
+                    reportCard.className = 'card p-4 flex flex-col md:flex-row justify-between items-start md:items-center cursor-pointer hover:bg-gray-50';
+                    reportCard.onclick = () => showReportDetails(report);
+
+                    const statusClass = {
+                        'Diterima': 'status-diterima',
+                        'Diproses': 'status-diproses',
+                        'Selesai': 'status-selesai'
+                    }[report.status] || 'bg-gray-200 text-gray-700';
+
+                    reportCard.innerHTML = `
+                        <div class="flex-1 min-w-0 mb-2 md:mb-0">
+                            <div class="text-sm text-gray-500 font-medium">#${report.reportId}</div>
+                            <div class="font-semibold text-lg text-gray-800 truncate">${report.title}</div>
+                            <div class="text-sm text-gray-600">${report.category}</div>
+                        </div>
+                        <div class="flex-shrink-0">
+                            <span class="status-badge ${statusClass}">${report.status}</span>
+                        </div>
+                    `;
+                    return reportCard;
+                }
+
+                // Function to show report details in a modal
+                function showReportDetails(report) {
+                    const createdAtDate = report.createdAt ? new Date(report.createdAt.seconds * 1000) : new Date();
+                    const formattedDate = createdAtDate.toLocaleDateString('id-ID', {
+                        year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                    });
+
+                    // Re-calculate status class for the modal
+                    const statusClass = {
+                        'Diterima': 'status-diterima',
+                        'Diproses': 'status-diproses',
+                        'Selesai': 'status-selesai'
+                    }[report.status] || 'bg-gray-200 text-gray-700';
+
+                    modalContent.innerHTML = `
+                        <div class="space-y-4">
+                            <p><strong>ID Laporan:</strong> #${report.reportId}</p>
+                            <p><strong>Judul:</strong> ${report.title}</p>
+                            <p><strong>Kategori:</strong> ${report.category}</p>
+                            <p><strong>Status:</strong> <span class="status-badge ${statusClass}">${report.status}</span></p>
+                            <p><strong>Tanggal Kirim:</strong> ${formattedDate}</p>
+                            <div>
+                                <p class="font-semibold mt-2">Deskripsi Laporan:</p>
+                                <p class="bg-gray-100 p-3 rounded-md whitespace-pre-wrap">${report.description}</p>
+                            </div>
+                            ${report.feedback ? `
+                            <div>
+                                <p class="font-semibold mt-2">Tindak Lanjut dari Sekolah:</p>
+                                <p class="bg-blue-50 p-3 rounded-md whitespace-pre-wrap text-blue-800 border-l-4 border-blue-500">${report.feedback}</p>
+                            </div>` : ''}
+                        </div>
+                    `;
+                    statusModal.classList.remove('hidden');
+                }
+
+                // Close modal button handler
+                closeModalBtn.onclick = () => {
+                    statusModal.classList.add('hidden');
+                };
+                statusModal.onclick = (e) => {
+                    if (e.target === statusModal) {
+                        statusModal.classList.add('hidden');
+                    }
+                };
+
+                // Fetch and display reports in real-time
+                const reportsRef = collection(db, `artifacts/${appId}/public/data/reports`);
+                const q = query(reportsRef, orderBy("createdAt", "desc"));
+
+                onSnapshot(q, (snapshot) => {
+                    reportsList.innerHTML = ''; // Clear the list
+                    if (snapshot.empty) {
+                        reportsList.innerHTML = '<p class="text-center text-gray-500">Belum ada laporan yang tersedia.</p>';
+                    } else {
+                        snapshot.forEach(doc => {
+                            const report = doc.data();
+                            const reportElement = renderReport(report);
+                            reportsList.appendChild(reportElement);
+                        });
+                    }
+                }, (error) => {
+                    console.error("Error getting real-time updates:", error);
+                    showAlert("Error Data", "Gagal mengambil data laporan. Silakan refresh halaman.");
+                });
+                
+                // Debugging function to update reports
+                window.updateReportStatus = async (reportId, newStatus, newFeedback = '') => {
+                    const reportsRef = collection(db, `artifacts/${appId}/public/data/reports`);
+                    const q = query(reportsRef, where("reportId", "==", reportId));
+
+                    try {
+                        const querySnapshot = await getDocs(q);
+                        if (!querySnapshot.empty) {
+                            const docToUpdate = querySnapshot.docs[0];
+                            await setDoc(doc(db, `artifacts/${appId}/public/data/reports`, docToUpdate.id), {
+                                status: newStatus,
+                                feedback: newFeedback
+                            }, { merge: true });
+                            console.log("Report updated successfully.");
+                        } else {
+                            console.log("No such report found!");
+                        }
+                    } catch (error) {
+                        console.error("Error updating document:", error);
+                    }
+                };
+            } catch (error) {
+                console.error("Firebase Auth Error:", error);
+                showAlert("Error Autentikasi", "Tidak dapat terhubung ke server. Silakan coba lagi.");
+            }
+        }
+
+        initializeApp();
+    </script>
+</body>
+</html>
